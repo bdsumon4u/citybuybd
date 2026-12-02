@@ -3789,7 +3789,7 @@ li.sub_li {
     /* padding-right: 14px; */
      color: var(--header-menu-text-color) !important;
     /* font-weight: 500; */
-    padding: 8px 14px;
+    /* padding: 8px 14px; */
     border-radius: 30px;
     font-weight: 900;
     font-family: "Quicksand", sans-serif;

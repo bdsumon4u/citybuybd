@@ -11,14 +11,14 @@
                 <ul class="menu-inner d-flex align-items-center mb-0 list-unstyled" style="gap: 8px; padding: 4px 8px;">
                     <!-- Home Link -->
                     <li class="menu-item main_menu">
-                        <a href="{{ url('/') }}" class="nav-item-link text-white fw-bold text-decoration-none rounded-md d-inline-flex align-items-center" style="font-size: 14.5px; transition: all 0.2s;">
+                        <a href="{{ url('/') }}" class="nav-item-link text-white fw-bold text-decoration-none px-3 py-2 rounded-md d-inline-flex align-items-center" style="font-size: 14.5px; transition: all 0.2s;">
                             <i class="fa-solid fa-house me-2" style="font-size: 14px;"></i> Home
                         </a>
                     </li>
 
                     <!-- Categories Mega Dropdown -->
                     <li class="menu-item menu-dropdown catagory_for_menu position-relative">
-                        <span class="nav-item-link sub_menu_header text-white fw-bold rounded-md d-inline-flex align-items-center" style="font-size: 14.5px; cursor: pointer; transition: all 0.2s;">
+                        <span class="nav-item-link sub_menu_header text-white fw-bold px-3 py-2 rounded-md d-inline-flex align-items-center" style="font-size: 14.5px; cursor: pointer; transition: all 0.2s;">
                             <i class="fa-solid fa-bars me-2" style="font-size: 14px;"></i> Categories
                             <i class="fa-solid fa-chevron-down ms-2" style="font-size: 11px; transition: transform 0.2s;"></i>
                         </span>
@@ -76,7 +76,7 @@
                     <!-- Direct top categories list -->
                     @foreach($navCategories->take(6) as $topCat)
                         <li class="menu-item d-none d-lg-inline-block">
-                            <a href="{{ route('category', $topCat->id) }}" class="nav-item-link text-white text-decoration-none rounded-md" style="font-size: 14px; opacity: 0.95; transition: all 0.2s;">
+                            <a href="{{ route('category', $topCat->id) }}" class="nav-item-link text-white text-decoration-none px-3 py-2 rounded-md" style="font-size: 14px; opacity: 0.95; transition: all 0.2s;">
                                 {{ $topCat->title }}
                             </a>
                         </li>
