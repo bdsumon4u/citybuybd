@@ -46,9 +46,6 @@ Route::post('/incomplete-orders/{id}/convert', [IncompleteOrderFrontendControlle
     ->middleware('auth')
     ->name('order.incomplete.convert');
 
-Route::post('/incomplete-order/auto-save', [IncompleteOrderFrontendController::class, 'autoSave'])
-    ->name('incomplete-order.auto-save');
-
 // Incomplete order auto-save
 Route::prefix('incomplete-order')->group(function (): void {
     Route::post('/auto-save', [IncompleteOrderFrontendController::class, 'autoSave'])
