@@ -29,16 +29,18 @@ final readonly class CourierBookingService
             ];
         }
 
-        $courier = $order->courier;
+        $order->loadMissing('couriers');
+        $courier = (int) $order->courier;
+        $courierName = strtolower((string) ($order->couriers?->name ?? ''));
 
-        if ($courier == 1) {
-            return $this->bookRedX($order, $request);
-        } elseif ($courier == 3) {
-            return $this->bookPathao($order, $request);
-        } elseif ($courier == 4) {
-            return $this->bookSteadFast($order, $request);
-        } elseif ($courier == 14) {
+        if (str_contains($courierName, 'bahok') || (! $courierName && $courier === 14)) {
             return $this->bookBahok($order, $request);
+        } elseif (str_contains($courierName, 'redx') || (! $courierName && $courier === 1)) {
+            return $this->bookRedX($order, $request);
+        } elseif (str_contains($courierName, 'pathao') || (! $courierName && $courier === 3)) {
+            return $this->bookPathao($order, $request);
+        } elseif (str_contains($courierName, 'steadfast') || (! $courierName && $courier === 4)) {
+            return $this->bookSteadFast($order, $request);
         }
 
         return [

@@ -379,7 +379,11 @@ class BahokCourierApiRepository implements BahokCourierApiInterface
                 $order->consignment_id = (string) $consignmentId;
             }
 
-            $order->courier = 14;
+            $order->loadMissing('couriers');
+            if (! str_contains(strtolower((string) ($order->couriers?->name ?? '')), 'bahok')) {
+                $bahokId = \App\Models\Courier::whereRaw('LOWER(name) LIKE ?', ['%bahok%'])->value('id');
+                $order->courier = $bahokId ?: 14;
+            }
 
             if (! empty($request->payment_status)) {
                 $order->payment_status = $request->payment_status;

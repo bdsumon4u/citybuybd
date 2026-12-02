@@ -219,14 +219,51 @@ class Order extends Model
     protected function myCourier(): \Illuminate\Database\Eloquent\Casts\Attribute
     {
         return \Illuminate\Database\Eloquent\Casts\Attribute::make(get: function () {
-            if ($this->courier == 1 && $this->consignment_id) {// 1 = RedX
-                return '<a target="_blank" class="text-primary" href="https://redx.com.bd/track-global-parcel/?trackingId='.$this->consignment_id.'">'.$this->couriers->name.'</a>';
-            } elseif ($this->courier == 3 && $this->consignment_id) {// 3 = pathao
-                return '<a target="_blank" class="text-primary" href="https://merchant.pathao.com/tracking?consignment_id='.$this->consignment_id.'&phone='.$this->phone.'">'.$this->couriers->name.'</a>';
-            } elseif ($this->courier == 4 && $this->consignment_id) {// 4 = steadfast
-                return '<a target="_blank" class="text-primary" href="https://steadfast.com.bd/t/'.$this->consignment_id.'">'.$this->couriers->name.'</a>';
-            } elseif ($this->consignment_id && ($this->courier == 14 || str_contains(strtolower($this->couriers?->name ?? ''), 'bahok'))) {
-                return '<a target="_blank" class="text-primary" href="https://bahokcourier.com/'.$this->consignment_id.'">'.($this->couriers?->name ?? 'Bahok').'</a>';
+            $courierModel = $this->couriers;
+            $courierName = $courierModel?->name;
+            $normalizedName = strtolower((string) $courierName);
+
+            if ($this->consignment_id) {
+                $consignment = e($this->consignment_id);
+
+                if (str_contains($normalizedName, 'bahok') || (! $normalizedName && $this->courier == 14)) {
+                    $label = e($courierName ?: 'Bahok');
+
+                    return '<a target="_blank" class="text-primary" href="https://bahokcourier.com/'.$consignment.'">'.$label.'</a>';
+                }
+
+                if (str_contains($normalizedName, 'redx') || (! $normalizedName && $this->courier == 1)) {
+                    $label = e($courierName ?: 'RedX');
+
+                    return '<a target="_blank" class="text-primary" href="https://redx.com.bd/track-global-parcel/?trackingId='.$consignment.'">'.$label.'</a>';
+                }
+
+                if (str_contains($normalizedName, 'pathao') || (! $normalizedName && $this->courier == 3)) {
+                    $label = e($courierName ?: 'Pathao');
+                    $phone = e((string) $this->phone);
+
+                    return '<a target="_blank" class="text-primary" href="https://merchant.pathao.com/tracking?consignment_id='.$consignment.'&phone='.$phone.'">'.$label.'</a>';
+                }
+
+                if (str_contains($normalizedName, 'steadfast') || (! $normalizedName && $this->courier == 4)) {
+                    $label = e($courierName ?: 'Steadfast');
+
+                    return '<a target="_blank" class="text-primary" href="https://steadfast.com.bd/t/'.$consignment.'">'.$label.'</a>';
+                }
+            }
+
+            if ($this->courier) {
+                if ($courierName) {
+                    return e($courierName);
+                }
+
+                return match ((int) $this->courier) {
+                    1 => 'RedX',
+                    3 => 'Pathao',
+                    4 => 'Steadfast',
+                    14 => 'Bahok',
+                    default => 'NOT SELECTED',
+                };
             }
 
             return 'NOT SELECTED';

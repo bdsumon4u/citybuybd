@@ -143,11 +143,19 @@ trait SendsNotification
 
     public function getTrackingLinkVariable(): string
     {
-        if ($this->courier == 1 && $this->consignment_id) {// 1 = RedX
+        if (! $this->consignment_id) {
+            return 'N/A';
+        }
+
+        $courierName = strtolower((string) ($this->couriers?->name ?? ''));
+
+        if (str_contains($courierName, 'bahok') || (! $courierName && $this->courier == 14)) {
+            return 'https://bahokcourier.com/'.$this->consignment_id;
+        } elseif (str_contains($courierName, 'redx') || (! $courierName && $this->courier == 1)) {// 1 = RedX
             return 'https://redx.com.bd/track-global-parcel/?trackingId='.$this->consignment_id;
-        } elseif ($this->courier == 3 && $this->consignment_id) {// 3 = pathao
+        } elseif (str_contains($courierName, 'pathao') || (! $courierName && $this->courier == 3)) {// 3 = pathao
             return 'https://merchant.pathao.com/tracking?consignment_id='.$this->consignment_id.'&phone='.$this->phone;
-        } elseif ($this->courier == 4 && $this->consignment_id) {// 4 = steadfast
+        } elseif (str_contains($courierName, 'steadfast') || (! $courierName && $this->courier == 4)) {// 4 = steadfast
             return 'https://steadfast.com.bd/t/'.$this->consignment_id;
         }
 

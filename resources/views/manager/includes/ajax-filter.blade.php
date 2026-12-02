@@ -70,10 +70,9 @@ $allEmployees = App\Models\User::where('role', 3)->get();
                         <div class="px-1 mb-1 col-md-2 col-sm-6 col-12">
                             <select onchange="filterData()" name="courier" id="courier" class="form-control">
                                 <option value="">Select Courier</option>
-                                <option value="1">RedX</option>
-                                <option value="3">Pathao</option>
-                                <option value="4">Steadfast</option>
-                                <option value="14">Bahok</option>
+                                @foreach (\App\Models\Courier::all() as $c)
+                                    <option value="{{ $c->id }}" @if ((string) request('courier') === (string) $c->id) selected @endif>{{ $c->name }}</option>
+                                @endforeach
                             </select>
                         </div>
 
