@@ -86,9 +86,26 @@
             $orders = \App\Http\Controllers\Backend\ReportController::sortOrdersForPrinting($orders);
         }
         $all = count($orders);
+        $groupKeys = [];
+        $groupTotals = [];
+        foreach ($orders as $orderKey => $orderItem) {
+            $groupKey = mb_strtolower(\App\Http\Controllers\Backend\ReportController::getOrderGroupName($orderItem));
+            $groupKeys[$orderKey] = $groupKey;
+            $groupTotals[$groupKey] = ($groupTotals[$groupKey] ?? 0) + 1;
+        }
+        $groupCounters = [];
         ?>
         @foreach ($orders as $key => $item)
-            <p style="margin-left: 20px;margin-bottom: 0;">{{ $p++ }} / {{ $all }}</p>
+            @php
+                $groupKey = $groupKeys[$key];
+                $groupCounters[$groupKey] = ($groupCounters[$groupKey] ?? 0) + 1;
+                $groupSerial = $groupCounters[$groupKey];
+                $groupTotal = $groupTotals[$groupKey];
+            @endphp
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-left: 20px; width: 94.5%; margin-top: 14px; margin-bottom: 0;">
+                <span>{{ $p++ }} / {{ $all }}</span>
+                <span>{{ $groupSerial }} / {{ $groupTotal }}</span>
+            </div>
             <div class="block"
                 style="overflow:hidden;margin-left: 20px; margin-bottom: 20px;margin-top: 20px;border: 1px solid #000;border-radius: 5px;width: 94.5%">
                 <div style="min-height: 65px;display: flex;justify-content: space-between">
