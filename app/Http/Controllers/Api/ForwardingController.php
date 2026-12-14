@@ -54,6 +54,7 @@ class ForwardingController extends Controller
         $payload = $validator->validated();
         $rawDomain = trim((string) $payload['slave_domain']);
         $normalizedDomain = $this->normalizeDomain($rawDomain);
+        $domainVariants = $this->domainVariants($rawDomain, $normalizedDomain);
 
         Log::info('Forwarding receiveOrder payload accepted', [
             'slave_order_id' => $payload['slave_order_id'],
@@ -62,15 +63,10 @@ class ForwardingController extends Controller
             'item_count' => count($payload['items'] ?? []),
         ]);
 
-        // Deduplicate: if already created on master, return existing master_id
+        // Deduplicate: if already created on master for this specific slave domain, return existing master_id
         $existing = Order::query()
             ->where('slave_id', $payload['slave_order_id'])
-            ->where(function ($query) use ($rawDomain, $normalizedDomain) {
-                $query->where('slave_domain', $rawDomain)
-                    ->orWhere('slave_domain', $normalizedDomain)
-                    ->orWhere('slave_domain', 'www.'.$normalizedDomain)
-                    ->orWhere('slave_domain', 'like', '%'.$normalizedDomain.'%');
-            })
+            ->whereIn('slave_domain', $domainVariants)
             ->first();
 
         if ($existing) {
@@ -268,14 +264,16 @@ class ForwardingController extends Controller
             });
         } catch (QueryException $e) {
             // Handle duplicate entry constraint gracefully (e.g. race condition or re-forwarding)
-            if ($e->getCode() == 23000 || str_contains($e->getMessage(), 'Duplicate entry')) {
+            if ($this->isDuplicateKeyException($e)) {
                 $existing = Order::query()
                     ->where('slave_id', $payload['slave_order_id'])
+                    ->whereIn('slave_domain', $domainVariants)
                     ->first();
 
                 if ($existing) {
                     Log::info('Forwarding receiveOrder caught duplicate key, returning existing master_id', [
                         'slave_order_id' => $payload['slave_order_id'],
+                        'slave_domain' => $normalizedDomain,
                         'master_id' => $existing->id,
                     ]);
 
@@ -313,6 +311,7 @@ class ForwardingController extends Controller
         $validator = Validator::make($request->all(), [
             'master_id' => ['required', 'integer'],
             'slave_order_id' => ['required', 'integer'],
+            'slave_domain' => ['nullable', 'string'],
             'status' => ['required', 'string'],
         ]);
 
@@ -339,11 +338,22 @@ class ForwardingController extends Controller
 
         if ($isMaster) {
             $order = Order::find($request->input('master_id'));
+            $incomingSlaveDomain = $request->filled('slave_domain')
+                ? $this->normalizeDomain((string) $request->input('slave_domain'))
+                : null;
+            $storedSlaveDomain = $order && $order->slave_domain
+                ? $this->normalizeDomain((string) $order->slave_domain)
+                : null;
 
-            if (! $order || (int) $order->slave_id !== (int) $request->input('slave_order_id')) {
+            if (
+                ! $order
+                || (int) $order->slave_id !== (int) $request->input('slave_order_id')
+                || ($incomingSlaveDomain !== null && $storedSlaveDomain !== $incomingSlaveDomain)
+            ) {
                 Log::warning('Forwarding receiveStatus order not found on master', [
                     'master_id' => $request->input('master_id'),
                     'slave_order_id' => $request->input('slave_order_id'),
+                    'slave_domain' => $incomingSlaveDomain,
                 ]);
 
                 return response()->json(['success' => false, 'message' => 'Order not found'], 404);
@@ -395,6 +405,32 @@ class ForwardingController extends Controller
         ]);
 
         return response()->json(['success' => true]);
+    }
+
+    private function domainVariants(string $rawDomain, string $normalizedDomain): array
+    {
+        $rawTrimmed = rtrim(strtolower(trim($rawDomain)), '/');
+
+        return array_values(array_unique(array_filter([
+            $rawDomain,
+            $rawTrimmed,
+            $normalizedDomain,
+            'www.'.$normalizedDomain,
+            'https://'.$normalizedDomain,
+            'http://'.$normalizedDomain,
+            'https://www.'.$normalizedDomain,
+            'http://www.'.$normalizedDomain,
+        ])));
+    }
+
+    private function isDuplicateKeyException(QueryException $e): bool
+    {
+        $message = $e->getMessage();
+        $driverCode = (int) ($e->errorInfo[1] ?? 0);
+
+        return str_contains($message, 'Duplicate entry')
+            || str_contains($message, 'UNIQUE constraint failed')
+            || $driverCode === 1062;
     }
 
     private function normalizeDomain(string $domain): string

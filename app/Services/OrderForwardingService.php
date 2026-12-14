@@ -49,7 +49,7 @@ class OrderForwardingService
 
         $payload = $this->buildOrderPayload($order);
 
-        $targetUrl = rtrim((string) $settings->forwarding_master_domain, '/').'/api/forwarding/orders';
+        $targetUrl = $this->ensureScheme((string) $settings->forwarding_master_domain).'/api/forwarding/orders';
 
         Log::info('Forwarding request dispatch', [
             'order_id' => $order->id,
@@ -162,6 +162,7 @@ class OrderForwardingService
             $this->postJson($endpoint, [
                 'master_id' => $order->master_id,
                 'slave_order_id' => $order->id,
+                'slave_domain' => $this->getSlaveDomain(),
                 'status' => $statusName,
             ], (string) $settings->forwarding_master_secret);
         } catch (\Throwable $e) {
@@ -212,6 +213,7 @@ class OrderForwardingService
             $this->postJson($endpoint, [
                 'master_id' => $order->id,
                 'slave_order_id' => $order->slave_id,
+                'slave_domain' => $order->slave_domain,
                 'status' => $statusName,
             ], (string) $settings->forwarding_master_secret);
         } catch (\Throwable $e) {

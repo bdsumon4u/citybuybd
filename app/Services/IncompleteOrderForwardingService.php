@@ -36,7 +36,7 @@ class IncompleteOrderForwardingService
         }
 
         $payload = $this->buildPayload($incompleteOrder);
-        $endpoint = rtrim((string) $settings->forwarding_master_domain, '/').'/api/forwarding/incomplete-orders';
+        $endpoint = $this->ensureScheme((string) $settings->forwarding_master_domain).'/api/forwarding/incomplete-orders';
 
         Log::info('Incomplete forwarding request dispatch', [
             'incomplete_order_id' => $incompleteOrder->id,
@@ -110,6 +110,7 @@ class IncompleteOrderForwardingService
                 'action' => $action,
                 'master_id' => $incompleteOrder->master_id,
                 'slave_order_id' => $incompleteOrder->id,
+                'slave_domain' => $this->normalizeDomain((string) ($incompleteOrder->slave_domain ?: $this->getSlaveDomain())),
                 'cancellation_reason' => $incompleteOrder->cancellation_reason,
             ], (string) $settings->forwarding_master_secret);
 
@@ -128,6 +129,7 @@ class IncompleteOrderForwardingService
             'action' => $action,
             'master_id' => $incompleteOrder->id,
             'slave_order_id' => $incompleteOrder->slave_id,
+            'slave_domain' => $this->normalizeDomain((string) $incompleteOrder->slave_domain),
             'cancellation_reason' => $incompleteOrder->cancellation_reason,
         ], (string) $settings->forwarding_master_secret);
     }
@@ -136,7 +138,7 @@ class IncompleteOrderForwardingService
     {
         return [
             'slave_order_id' => $incompleteOrder->id,
-            'slave_domain' => $incompleteOrder->slave_domain ?: request()->getHost(),
+            'slave_domain' => $this->normalizeDomain((string) ($incompleteOrder->slave_domain ?: $this->getSlaveDomain())),
             'token' => $incompleteOrder->token,
             'user_id' => $incompleteOrder->user_id,
             'ip_address' => $incompleteOrder->ip_address,
@@ -171,6 +173,34 @@ class IncompleteOrderForwardingService
             && $settings->forwarding_enabled
             && ! empty($settings->forwarding_master_domain)
             && ! empty($settings->forwarding_master_secret);
+    }
+
+    private function getSlaveDomain(): string
+    {
+        $host = '';
+        if (request()->hasHeader('Host')) {
+            $host = request()->getHost();
+        }
+
+        if (empty($host) || in_array($host, ['localhost', '127.0.0.1'], true)) {
+            $appUrl = config('app.url');
+            if (! empty($appUrl)) {
+                $host = parse_url($appUrl, PHP_URL_HOST) ?? '';
+            }
+        }
+
+        return $this->normalizeDomain((string) $host) ?: 'slave';
+    }
+
+    private function normalizeDomain(string $domain): string
+    {
+        $domain = trim($domain);
+        $domain = preg_replace('~^https?://~i', '', $domain);
+        $domain = explode('/', (string) $domain)[0];
+        $domain = preg_replace('/:\d+$/', '', (string) $domain);
+        $domain = preg_replace('/^www\./i', '', (string) $domain);
+
+        return strtolower((string) $domain);
     }
 
     private function isSlave(Settings $settings): bool
